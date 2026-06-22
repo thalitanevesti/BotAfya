@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard UniBot Afya</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <style>
+    body { padding: 24px; }
+    .dash-shell {
+      max-width: 1200px;
+      margin: 0 auto;
+      background: white;
+      border: 1px solid #ffd1e8;
+      border-radius: 30px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+    }
+    .dash-logo { width: 180px; max-height: 70px; object-fit: contain; }
+    .dash-top {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:16px;
+      margin-bottom:24px;
+    }
+    .dash-top a {
+      color: var(--afya-pink);
+      text-decoration:none;
+      font-weight:900;
+    }
+    .dash-top h1 {
+      margin: 8px 0 0;
+      color: var(--afya-purple);
+    }
+    .cards {
+      display:grid;
+      grid-template-columns:repeat(2,1fr);
+      gap:16px;
+      margin-bottom:24px;
+    }
+    .card {
+      background: linear-gradient(135deg, #fff0f8, #ffffff);
+      border:1px solid #ffd1e8;
+      border-radius:22px;
+      padding:22px;
+    }
+    .card small {
+      color:var(--muted);
+      font-weight:800;
+    }
+    .card h2 {
+      font-size:38px;
+      margin:8px 0 0;
+      color:var(--afya-pink);
+    }
+    .table-wrap {
+      overflow:auto;
+      border:1px solid #ffd1e8;
+      border-radius:22px;
+    }
+    table {
+      width:100%;
+      border-collapse:collapse;
+      background:white;
+      min-width: 900px;
+    }
+    th, td {
+      padding:13px;
+      border-bottom:1px solid #ffd1e8;
+      text-align:left;
+      font-size:13px;
+    }
+    th {
+      background:var(--afya-pink);
+      color:white;
+    }
+    @media(max-width:700px){
+      body{padding:0;}
+      .dash-shell{border-radius:0; padding:18px;}
+      .cards{grid-template-columns:1fr;}
+      .dash-top{align-items:flex-start; flex-direction:column;}
+    }
+  </style>
+</head>
+<body>
+  <section class="dash-shell">
+    <div class="dash-top">
+      <div>
+        <a href="/">← Voltar ao UniBot</a>
+        <h1>Dashboard UniBot Afya</h1>
+      </div>
+      <img src="/static/afya-logo.png" alt="Afya" class="dash-logo">
+    </div>
+
+    <div class="cards">
+      <div class="card"><small>Total de chamados</small><h2>{{ total_tickets }}</h2></div>
+      <div class="card"><small>Resolvidos pelo bot</small><h2>{{ total_resolved }}</h2></div>
+    </div>
+
+    <h2>Últimos chamados</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>Data</th><th>Nome</th><th>Telefone</th><th>Local</th>
+            <th>Setor</th><th>Prioridade</th><th>Problema</th><th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in tickets %}
+          <tr>
+            <td>{{ t[0] }}</td><td>{{ t[1] }}</td><td>{{ t[2] }}</td><td>{{ t[3] }}</td>
+            <td>{{ t[4] }}</td><td>{{ t[5] }}</td><td>{{ t[6] }}</td><td>{{ t[7] }}</td><td>{{ t[8] }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</body>
+</html>

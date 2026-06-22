@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UniBot Afya | Suporte DTI</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main class="app-layout">
+    <aside class="sidebar">
+      <section class="brand-card">
+        <img src="/static/afya-logo.png" alt="Afya" class="afya-logo">
+        <div>
+          <h1>UniBot</h1>
+          <p>Assistente de Suporte DTI</p>
+        </div>
+      </section>
+
+      <section class="quick-info">
+        <strong>Atendimento rápido</strong>
+        <span>Escolha um problema comum e receba orientação antes de abrir chamado.</span>
+      </section>
+
+      <section class="common-box">
+        <div class="section-title">
+          <span>Problemas comuns</span>
+          <small>Clique para iniciar</small>
+        </div>
+
+        <nav class="issue-list">
+          {% for key, issue in issues.items() %}
+          <button class="issue-button" onclick="selectIssue('{{ key }}')" id="btn-{{ key }}">
+            <span class="issue-icon">{{ issue.icon }}</span>
+            <span class="issue-text">
+              <strong>{{ issue.short }}</strong>
+              <small>{{ issue.title }}</small>
+            </span>
+            <span class="arrow">›</span>
+          </button>
+          {% endfor %}
+        </nav>
+      </section>
+
+      <a class="dashboard-link" href="/dashboard">📊 Ver dashboard</a>
+    </aside>
+
+    <section class="chat-area">
+      <header class="topbar">
+        <div>
+          <span class="eyebrow">Afya • Suporte Institucional</span>
+          <h2>Como podemos ajudar?</h2>
+          <p>O UniBot orienta primeiro. Se não resolver, gera um chamado para acompanhamento do DTI.</p>
+        </div>
+        <div class="status-card"><span class="pulse"></span><strong>Online</strong></div>
+      </header>
+
+      <section class="chat-shell">
+        <section class="chat" id="chat">
+          <div class="welcome">
+            <img src="/static/afya-logo.png" alt="Afya" class="welcome-logo">
+            <h3>Olá! Eu sou o UniBot.</h3>
+            <p>Escolha um problema comum na lateral esquerda para receber uma solução rápida e objetiva.</p>
+            <div class="mini-cards">
+              <div><strong>1</strong><span>Selecione</span></div>
+              <div><strong>2</strong><span>Siga a orientação</span></div>
+              <div><strong>3</strong><span>Abra chamado se precisar</span></div>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <footer class="footer">
+        <button class="secondary" onclick="resetChat()">🔄 Novo atendimento</button>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    const ISSUES = {{ issues | tojson }};
+    let selectedIssueKey = null;
+    let selectedIssue = null;
+    const chat = document.getElementById("chat");
+
+    function clearActive() {
+      document.querySelectorAll(".issue-button").forEach(btn => btn.classList.remove("active"));
+    }
+
+    function setChat(html) {
+      chat.innerHTML = html;
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function selectIssue(key) {
+      selectedIssueKey = key;
+      selectedIssue = ISSUES[key];
+      clearActive();
+      document.getElementById("btn-" + key).classList.add("active");
+
+      const steps = selectedIssue.solution.map((item, index) => `
+        <li><span>${index + 1}</span><p>${item}</p></li>
+      `).join("");
+
+      setChat(`
+        <div class="message user"><span>${selectedIssue.icon}</span><strong>${selectedIssue.title}</strong></div>
+        <div class="solution-card">
+          <div class="solution-head">
+            <div><span class="chip">${selectedIssue.sector}</span><h3>Solução recomendada</h3></div>
+            <span class="priority">Prioridade: ${selectedIssue.priority}</span>
+          </div>
+          <ol class="steps-list">${steps}</ol>
+        </div>
+        <div class="decision-card">
+          <h3>O problema foi resolvido?</h3>
+          <p>Escolha uma opção para finalizar ou abrir um chamado.</p>
+          <div class="actions">
+            <button class="success" onclick="markResolved()">✅ Sim, resolveu</button>
+            <button class="danger" onclick="showTicketForm()">📄 Não, abrir chamado</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function markResolved() {
+      fetch("/api/resolved", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({issue_key: selectedIssueKey})
+      })
+      .then(r => r.json())
+      .then(data => {
+        setChat(`
+          <div class="done-card">
+            <div class="done-icon">✅</div>
+            <h2>Atendimento encerrado</h2>
+            <p>${data.message || "Problema registrado como resolvido pelo UniBot."}</p>
+            <button onclick="resetChat()">Novo atendimento</button>
+          </div>
+        `);
+      });
+    }
+
+    function showTicketForm() {
+      setChat(`
+        <div class="message user"><span>📄</span><strong>Abrir chamado: ${selectedIssue.title}</strong></div>
+        <div class="form-card">
+          <span class="chip">Abertura de chamado</span>
+          <h3>Informe os dados para atendimento</h3>
+          <p>Preencha apenas o essencial para o DTI localizar você e entender o problema.</p>
+          <form class="ticket-form" onsubmit="createTicket(event)">
+            <label>Nome completo *<input id="name" placeholder="Ex.: Thalita Santos" required></label>
+            <label>Telefone / WhatsApp *<input id="phone" placeholder="Ex.: (21) 99999-9999" required></label>
+            <label>Local<input id="location" placeholder="Ex.: DTI, PDC, Sala 203, Laboratório A"></label>
+            <label>Descrição<textarea id="description" placeholder="Descreva rapidamente o problema ou solicitação"></textarea></label>
+            <button type="submit">Gerar chamado</button>
+          </form>
+        </div>
+      `);
+    }
+
+    function createTicket(event) {
+      event.preventDefault();
+      fetch("/api/ticket", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          issue_key: selectedIssueKey || "outros",
+          name: document.getElementById("name").value,
+          phone: document.getElementById("phone").value,
+          location: document.getElementById("location").value,
+          description: document.getElementById("description").value
+        })
+      })
+      .then(r => r.json())
+      .then(data => {
+        if (!data.ok) {
+          alert(data.error || "Erro ao abrir chamado.");
+          return;
+        }
+        setChat(`
+          <div class="done-card">
+            <div class="done-icon">📄</div>
+            <h2>Chamado aberto com sucesso</h2>
+            <div class="ticket-summary">
+              <p><strong>Número:</strong> #${data.ticket_id}</p>
+              <p><strong>Setor:</strong> ${data.sector}</p>
+              <p><strong>Prioridade:</strong> ${data.priority}</p>
+            </div>
+            <button onclick="resetChat()">Novo atendimento</button>
+          </div>
+        `);
+      });
+    }
+
+    function resetChat() {
+      selectedIssueKey = null;
+      selectedIssue = null;
+      clearActive();
+      setChat(`
+        <div class="welcome">
+          <img src="/static/afya-logo.png" alt="Afya" class="welcome-logo">
+          <h3>Olá! Eu sou o UniBot.</h3>
+          <p>Escolha um problema comum na lateral esquerda para receber uma solução rápida e objetiva.</p>
+          <div class="mini-cards">
+            <div><strong>1</strong><span>Selecione</span></div>
+            <div><strong>2</strong><span>Siga a orientação</span></div>
+            <div><strong>3</strong><span>Abra chamado se precisar</span></div>
+          </div>
+        </div>
+      `);
+    }
+  </script>
+</body>
+</html>
